@@ -10,7 +10,6 @@ defmodule AtelierLangChain.MixProject do
       app: :atelier_langchain,
       version: @version,
       elixir: "~> 1.15",
-      elixirc_paths: elixirc_paths(Mix.env()),
       elixirc_options: [warnings_as_errors: true],
       build_path: "../../_build",
       config_path: "../../config/config.exs",
@@ -28,11 +27,6 @@ defmodule AtelierLangChain.MixProject do
   def application do
     [extra_applications: [:logger]]
   end
-
-  # The rows this adapter is tested against are `atelier`'s, compiled into its
-  # own build in the test environment. One seed, from the dependency.
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
-  defp elixirc_paths(_env), do: ["lib"]
 
   defp aliases do
     [

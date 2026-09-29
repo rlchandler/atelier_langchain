@@ -11,7 +11,12 @@ defmodule Atelier.Runtime.LangChain.TestModel do
   the narrowest possible statement of what this library needs from a provider:
   given messages and tools, answer.
 
-  Test support. Nothing ships it.
+  It ships, because the suite that needs it is in another package now:
+  `atelier_sagents` runs the same conformance suite and a Sagents agent is a
+  LangChain chain underneath, so a fake LangChain model is the fake model both
+  adapters want. A second copy would be a second thing to keep in step.
+
+  Test support. Nothing in application code should name it.
   """
 
   use Ecto.Schema

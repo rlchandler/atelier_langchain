@@ -8,12 +8,12 @@ defmodule Atelier.Runtime.LangChain.ChainTest do
   when the model refuses, and the one thing this framework does not have at all.
   """
 
-  use Atelier.DataCase, async: false
+  use Atelier.Test.DataCase, async: false
 
   alias Atelier.Definition
   alias Atelier.Runtime.LangChain
   alias Atelier.Runtime.LangChain.TestModel
-  alias Atelier.Seed
+  alias Atelier.Test.Seed
 
   setup do
     Seed.seed()
