@@ -25,7 +25,7 @@ defmodule Atelier.Runtime.LangChain.Tools do
 
   alias Atelier.Config
   alias Atelier.Definition
-  alias Atelier.Tools
+  alias Atelier.Tools.Implementations, as: Tools
   alias Atelier.Tools.Modules
   alias LangChain.Function
 
@@ -42,11 +42,12 @@ defmodule Atelier.Runtime.LangChain.Tools do
     stubs = Keyword.get(opts, :tool_stubs, %{})
     mode = Keyword.get(opts, :mode, :integration)
 
+    # The catalog is read through the store — the database where there is one,
+    # the runner API from a sandbox — in one request for every tool named.
     definition.tools
     |> List.wrap()
-    |> Enum.map(&{&1, Tools.get(&1)})
-    |> Enum.reject(fn {_name, contract} -> is_nil(contract) end)
-    |> Enum.map(fn {name, contract} -> function(name, contract, mode, stubs) end)
+    |> Tools.contracts()
+    |> Enum.map(fn contract -> function(contract.name, contract, mode, stubs) end)
   end
 
   @doc """

@@ -107,7 +107,7 @@ defmodule Atelier.Runtime.LangChain.Serializer do
         %{
           "temperature" => Map.get(model, :temperature),
           # Required by some providers and read back by
-          # `Atelier.Runs.captured_definition/2`, which looked for it before
+          # `Atelier.Runs.Execution.captured_definition/2`, which looked for it before
           # anything recorded it — so a capture could not rebuild a request for
           # a provider that demands one.
           "max_tokens" => Map.get(model, :max_tokens),

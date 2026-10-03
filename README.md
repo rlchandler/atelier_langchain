@@ -22,6 +22,13 @@ It also owns the conversion between LangChain messages and the stored trace
 format, which is why `atelier_sagents` depends on it: Sagents messages are
 LangChain messages, and one conversion cannot disagree with itself.
 
+## Where it runs
+
+It builds against `atelier_runner` — the part of Atelier that runs agents —
+not against `atelier`, so a sandbox with no database installs the adapter and
+the runner and nothing else. See
+[`docs/remote-runner.md`](https://github.com/rlchandler/atelier/blob/main/docs/remote-runner.md).
+
 ## Install
 
 ```elixir
