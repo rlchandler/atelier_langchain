@@ -63,7 +63,12 @@ defmodule AtelierLangChain.MixProject do
   # thing it is for.
   defp deps do
     [
-      sibling(:atelier),
+      # What runs agents, without the database: a sandbox with no Repo builds
+      # this adapter against the runner alone. The control plane is a test
+      # dependency — the seed, the stub tools and the conformance suite are
+      # `atelier`'s and stand in for a host's database here.
+      sibling(:atelier_runner),
+      sibling(:atelier, only: :test),
       {:langchain, "~> 0.4"},
       {:postgrex, ">= 0.0.0", only: :test},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
