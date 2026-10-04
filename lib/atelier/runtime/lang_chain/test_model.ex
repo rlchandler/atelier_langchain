@@ -68,9 +68,34 @@ defmodule Atelier.Runtime.LangChain.TestModel do
     case Enum.at(model.script, taken) do
       nil -> {:ok, Message.new_assistant!(%{content: ""})}
       {:tool, name, arguments} -> {:ok, tool_call(name, arguments)}
-      text -> {:ok, Message.new_assistant!(%{content: text})}
+      text -> {:ok, answer(model, text)}
     end
   end
+
+  @doc """
+  A model that answers `text` and stops, **streaming** it: each word arrives as
+  a delta through the model's callbacks before the whole message is returned —
+  what a provider asked to stream does.
+  """
+  @spec streaming(String.t()) :: t()
+  def streaming(text), do: %__MODULE__{script: [text], stream: true}
+
+  # A streaming model fires its deltas, then answers with the whole message, the
+  # way a provider's model does once its stream has been merged.
+  defp answer(%__MODULE__{stream: true, callbacks: callbacks}, text) do
+    text
+    |> String.split(~r/(?<= )/)
+    |> Enum.each(fn chunk ->
+      delta =
+        LangChain.MessageDelta.new!(%{content: chunk, role: :assistant, status: :incomplete})
+
+      LangChain.Callbacks.fire(callbacks, :on_llm_new_delta, [[delta]])
+    end)
+
+    Message.new_assistant!(%{content: text})
+  end
+
+  defp answer(_model, text), do: Message.new_assistant!(%{content: text})
 
   @doc """
   Whether a failure is worth falling back for. Never, here.

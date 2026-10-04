@@ -36,12 +36,18 @@ defmodule Atelier.Runtime.LangChain.Replay do
   def run(%Definition{} = definition, input, opts \\ []) do
     started = System.monotonic_time(:millisecond)
 
+    on_event = Keyword.get(opts, :on_event)
+    opts = Atelier.Runtime.LangChain.Streaming.model_opts(opts, definition)
+
     with {:ok, request} <- Request.build(definition, input, opts),
          {:ok, model} <- Models.resolve(definition, opts) do
       {messages, tools} = rebuild(request)
+      model = Atelier.Runtime.LangChain.Streaming.attach(model, on_event)
 
       case call(model, messages, tools) do
         {:ok, response} ->
+          Atelier.Runtime.LangChain.Streaming.message(on_event, response)
+
           {:ok, one_turn(request, response, System.monotonic_time(:millisecond) - started)}
 
         {:error, reason} ->
@@ -103,11 +109,24 @@ defmodule Atelier.Runtime.LangChain.Replay do
   @spec call(struct(), [struct()], [struct()]) :: {:ok, term()} | {:error, term()}
   def call(model, messages, tools) do
     module = model.__struct__
-    module.call(model, messages, tools)
+
+    case module.call(model, messages, tools) do
+      # A model asked to stream answers with its deltas rather than a message;
+      # merged, they are the message it would have answered with.
+      {:ok, [%LangChain.MessageDelta{} | _] = deltas} -> from_deltas(deltas)
+      {:ok, [[%LangChain.MessageDelta{} | _] | _] = deltas} -> from_deltas(List.flatten(deltas))
+      other -> other
+    end
   rescue
     error -> {:error, Exception.message(error)}
   catch
     :exit, reason -> {:error, "provider call exited: #{inspect(reason)}"}
+  end
+
+  defp from_deltas(deltas) do
+    deltas
+    |> LangChain.MessageDelta.merge_deltas()
+    |> LangChain.MessageDelta.to_message()
   end
 
   @doc "A tool call as the neutral shape."
