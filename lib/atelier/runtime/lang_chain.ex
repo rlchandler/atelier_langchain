@@ -42,6 +42,7 @@ defmodule Atelier.Runtime.LangChain do
   alias Atelier.Runtime.LangChain.Models
   alias Atelier.Runtime.LangChain.Replay
   alias Atelier.Runtime.LangChain.Serializer
+  alias Atelier.Runtime.LangChain.Streaming
   alias Atelier.Runtime.LangChain.Tools
   alias LangChain.Chains.LLMChain
   alias LangChain.Message
@@ -53,7 +54,7 @@ defmodule Atelier.Runtime.LangChain do
   @default_max_turns 25
 
   @impl Atelier.Runtime
-  def capabilities, do: %{modes: Atelier.Runtime.modes(), interrupts: false}
+  def capabilities, do: %{modes: Atelier.Runtime.modes(), interrupts: false, streaming: true}
 
   @impl Atelier.Runtime
   def run(%Definition{} = definition, input, opts \\ []) do
@@ -95,9 +96,13 @@ defmodule Atelier.Runtime.LangChain do
     * `:mode` — `:integration` binds each tool to its implementation, `:stubbed`
       answers from `:tool_stubs`
     * `:callbacks` — extra chain callbacks, appended to capture's own
+    * `:on_event` — stream what the chain does (`Atelier.Runtime`); asks the
+      model to stream unless `:model_opts` or the definition said not to
   """
   @impl Atelier.Runtime
   def build(%Definition{} = definition, opts \\ []) do
+    opts = Streaming.model_opts(opts, definition)
+
     with {:ok, model} <- Models.resolve(definition, opts) do
       attrs = %{
         llm: model,
@@ -109,6 +114,12 @@ defmodule Atelier.Runtime.LangChain do
         attrs
         |> LLMChain.new!()
         |> LLMChain.add_tools(Tools.given(opts) || Tools.for_definition(definition, opts))
+
+      chain =
+        opts
+        |> Keyword.get(:on_event)
+        |> Streaming.chain_callbacks()
+        |> Enum.reduce(chain, &LLMChain.add_callback(&2, &1))
 
       {:ok, chain}
     end

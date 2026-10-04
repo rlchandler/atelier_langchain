@@ -49,6 +49,7 @@ defmodule Atelier.Runtime.LangChain.Capture do
           kind: to_string(Keyword.get(opts, :kind, "default")),
           composition_run_id: Keyword.get(opts, :composition_run_id),
           node_run_id: Keyword.get(opts, :node_run_id),
+          stream_id: Keyword.get(opts, :stream_id),
           iteration: Keyword.get(opts, :iteration),
           node_label: Keyword.get(opts, :node_label)
         })
@@ -73,6 +74,7 @@ defmodule Atelier.Runtime.LangChain.Capture do
         delegated: false,
         composition_run_id: config[:composition_run_id],
         node_run_id: config[:node_run_id],
+        stream: config[:stream_id],
         iteration: config[:iteration],
         node_label: config[:node_label]
       })
