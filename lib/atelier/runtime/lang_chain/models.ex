@@ -96,8 +96,12 @@ defmodule Atelier.Runtime.LangChain.Models do
 
   defp construct(settings, model, spec, definition, model_opts) do
     case Keyword.fetch(settings, :module) do
-      {:ok, module} -> apply_new(module, attrs(settings, model, spec, definition, model_opts))
-      :error -> {:error, :no_provider_module}
+      {:ok, module} ->
+        attrs = settings |> attrs(model, spec, definition, model_opts) |> ask_for_usage(module)
+        apply_new(module, attrs)
+
+      :error ->
+        {:error, :no_provider_module}
     end
   end
 
@@ -114,6 +118,22 @@ defmodule Atelier.Runtime.LangChain.Models do
     |> put_present(:stream, first_present(model_opts[:stream], Map.get(spec, "stream")))
     |> put_structured(model_opts[:json_schema] || definition.output_schema)
   end
+
+  # An OpenAI-style provider leaves token usage out of a streamed answer unless
+  # asked (`stream_options`), and usage is what a host's caps count. Asked for
+  # on any model that has the option, unless config already says what it wants.
+  defp ask_for_usage(%{stream: true} = attrs, module) do
+    if Map.has_key?(attrs, :stream_options) or not has_field?(module, :stream_options),
+      do: attrs,
+      else: Map.put(attrs, :stream_options, %{include_usage: true})
+  end
+
+  defp ask_for_usage(attrs, _module), do: attrs
+
+  defp has_field?(module, field),
+    do:
+      Code.ensure_loaded?(module) and function_exported?(module, :__struct__, 0) and
+        Map.has_key?(module.__struct__(), field)
 
   defp put_structured(attrs, nil), do: attrs
 
